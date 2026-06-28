@@ -82,8 +82,8 @@ async def play_video(page: Page):
 
 async def auto_login(page) -> bool:
     while True:
-        print("\n📧 Login page loaded.")
         await page.goto("https://cdc.vit.ac.in/login",wait_until="networkidle")
+        print("\n📧 Login page loaded.")
         await page.wait_for_selector("input#email",timeout = 15000)
         email = input("Email: ").strip()
         if not email:
