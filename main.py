@@ -2,7 +2,7 @@ import asyncio
 import re
 import os
 from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
-from helpers import parse_duration_and_wait, play_video
+from helpers import parse_duration_and_wait, play_video, auto_login
 
 BROWSER_PROFILE_DIR = os.path.join(os.getcwd(), "browser_profiles", "default")
 
@@ -264,9 +264,8 @@ async def main():
         await page.wait_for_selector("div[aria-labelledby='course-name']", timeout=5000)
         print("✅ Active session found. Proceeding directly to courses...")
     except PlaywrightTimeoutError:
-        print("⚠️ Authentication required. Script is paused and waiting for you to complete login... (Timeout: 5 minutes)")
-        await page.wait_for_url(re.compile(r"dashboard|mycourses", re.IGNORECASE), timeout=300000)
-        print("✅ Login successful!")
+        print("⚠️ Authentication required.")
+        await auto_login(page)
 
         if "mycourses" not in page.url:
             print("🌐 Redirecting from Dashboard to My Courses...")
@@ -304,7 +303,7 @@ async def main():
     sel_titles = [f"[{i + 1}] {course_titles[i]}" for i in selected_indices]
     print(f"\n📋 Selected {len(selected_indices)}/{len(course_elements)} courses: {', '.join(sel_titles)}")
 
-    # ─── Phase 1: Collect all module inputs ───────────────────────
+    # Collect all module inputs
 
     course_data = {}
 
@@ -326,7 +325,7 @@ async def main():
         await playwright.stop()
         return
 
-    # ─── Phase 2: Process all videos ──────────────────────────────
+    # Process all videos
 
     total_with_modules = len(course_data)
     print(f"\n🎬 Starting video processing for {total_with_modules} course(s)...")

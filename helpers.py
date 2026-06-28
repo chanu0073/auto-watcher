@@ -1,5 +1,6 @@
 import re
 import asyncio
+import getpass
 from playwright.async_api import Page
 
 WAIT_EXTRA_SECONDS = 20
@@ -78,3 +79,39 @@ async def play_video(page: Page):
             
     except Exception as e:
         print(f"⚠️ Play button interaction failed. Error: {str(e)[:100]}")
+
+async def auto_login(page) -> bool:
+    while True:
+        print("\n📧 Login page loaded.")
+        await page.goto("https://cdc.vit.ac.in/login",wait_until="networkidle")
+        await page.wait_for_selector("input#email",timeout = 15000)
+        email = input("Email: ").strip()
+        if not email:
+            print("⚠️  Email cannot be empty. Try again.")
+            continue
+        await page.fill("input#email", email)
+        await page.click("button:has-text('Next')")
+        await page.wait_for_timeout(2000)
+
+        try:
+            await page.wait_for_url("https://cdc.vit.ac.in/pwd",timeout=15000)
+        except Exception:
+            print("⚠️  Could not reach password page. Retrying...")
+            continue
+        await page.wait_for_selector("input#password",timeout=15000)
+        password = getpass.getpass("Password: ").strip()
+        if not password:
+            print("⚠️  Password cannot be empty. Retrying...")
+            continue
+        await page.fill("input#password",password)
+        await page.click("button:has-text('Login')")
+
+        try:
+            await page.wait_for_url(
+                re.compile(r"dashboard|mycourses", re.IGNORECASE),timeout=15000
+            )
+            print("✅ Auto-login successful!")
+            return True
+        except Exception:
+            print("❌ Login failed (wrong email/password?). Retrying from email...")
+        
